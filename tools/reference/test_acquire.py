@@ -1,4 +1,5 @@
 import csv
+import gzip
 import io
 import json
 from pathlib import Path
@@ -18,7 +19,7 @@ class AcquisitionTest(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name) / "mirror"
 
-    def fake_fetch(self, url, maximum):
+    def fake_fetch(self, url, maximum, **kwargs):
         if url == acquire.CATALOG:
             return CATALOG
         return ("Synthetic UTF-8 bytes for " + url + "\n").encode()
@@ -39,7 +40,7 @@ class AcquisitionTest(unittest.TestCase):
 
     @patch("acquire.time.sleep")
     def test_transient_failure_does_not_freeze_selection(self, sleep):
-        def network(url, maximum):
+        def network(url, maximum, **kwargs):
             if url == acquire.CATALOG:
                 return CATALOG
             raise urllib.error.HTTPError(url, 503, "Unavailable", {}, None)
@@ -72,6 +73,57 @@ class AcquisitionTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             acquire.exact(path, b"two")
         self.assertEqual(b"one", path.read_bytes())
+
+    def test_http_compression_preserves_source_bytes_and_checks_decoded_limit(self):
+        class Response(io.BytesIO):
+            headers = {"Content-Encoding": "gzip"}
+            def geturl(self):
+                return "https://mirror.example.invalid/book.txt"
+        raw = "Original UTF-8 bytes: café\n".encode("utf-8")
+        opener = lambda request, timeout: Response(gzip.compress(raw))
+        self.assertEqual(raw, acquire.fetch("https://mirror.example.invalid/book.txt", 100, opener))
+        with self.assertRaisesRegex(ValueError, "byte limit"):
+            acquire.fetch("https://mirror.example.invalid/book.txt", 4, opener)
+
+    def test_worker_count_cannot_change_selection_order_or_overfetch(self):
+        import threading
+        def source(url, maximum, **kwargs):
+            if url == acquire.CATALOG:
+                return CATALOG + b'6,Text,en,Six\n7,Text,en,Seven\n'
+            return self.fake_fetch(url, maximum, **kwargs)
+        with patch("acquire.fetch", side_effect=source):
+            acquire.acquire(self.root, 3, 2, 2, "https://mirror.example.invalid", workers=1)
+        # Force the second response to complete before the first. The selected
+        # rows must still use ID order, with no request for eligible IDs 6 or 7.
+        second_done = threading.Event()
+        def out_of_order(url, maximum, **kwargs):
+            if url.endswith("/pg1.txt") and not second_done.wait(timeout=2):
+                raise AssertionError("Expected the second download worker")
+            result = source(url, maximum, **kwargs)
+            if url.endswith("/pg2.txt"):
+                second_done.set()
+            return result
+        other = self.root.parent / "parallel"
+        with patch("acquire.fetch", side_effect=out_of_order):
+            acquire.acquire(other, 3, 2, 2, "https://mirror.example.invalid", workers=2)
+        self.assertEqual((self.root / "selection.csv").read_bytes(), (other / "selection.csv").read_bytes())
+        self.assertEqual(3, len(list((other / "receipts").glob("*.json"))))
+
+    def test_two_workers_share_one_admission_interval(self):
+        from concurrent.futures import ThreadPoolExecutor
+        now = [0.0]
+        starts = []
+        def clock():
+            return now[0]
+        def sleep(delay):
+            now[0] += delay
+        def open_request(request, timeout):
+            starts.append(now[0])
+            return object()
+        opener = acquire.RateLimitedOpener(2, open_request, clock, sleep)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            list(pool.map(lambda x: opener(x, timeout=60), range(4)))
+        self.assertEqual([0, 2, 4, 6], starts)
 
 
 if __name__ == "__main__":

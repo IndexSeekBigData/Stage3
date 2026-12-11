@@ -4,12 +4,16 @@ This command downloads source bytes only. Java prepare performs authoritative
 parsing, metadata/language validation and oracle generation afterwards.
 """
 import argparse
+from collections import deque
+from concurrent.futures import ThreadPoolExecutor
 import csv
+import gzip
 import hashlib
 import io
 import json
 from pathlib import Path
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -43,12 +47,20 @@ def exact(path, raw):
 
 
 def fetch(url, maximum, opener=urllib.request.urlopen):
-    request = urllib.request.Request(url, headers={"User-Agent": "InverSeek-Corpus/1.0 (academic offline corpus preparation)"})
+    request = urllib.request.Request(url, headers={"User-Agent": "InverSeek-Corpus/1.0 (academic offline corpus preparation)",
+                                                  "Accept-Encoding": "gzip"})
     with opener(request, timeout=60) as response:
         # Do not follow a mirror redirect to the human-facing Gutenberg host.
         if urllib.parse.urlsplit(response.geturl()).hostname != urllib.parse.urlsplit(url).hostname:
             raise ValueError("Cross-host redirect rejected: " + response.geturl())
-        raw = response.read(maximum + 1)
+        encoding = response.headers.get("Content-Encoding", "identity").strip().lower()
+        if encoding == "gzip":
+            with gzip.GzipFile(fileobj=response) as decoded:
+                raw = decoded.read(maximum + 1)
+        elif encoding == "identity":
+            raw = response.read(maximum + 1)
+        else:
+            raise ValueError("Unsupported HTTP content encoding: " + encoding)
         if len(raw) > maximum:
             raise ValueError("Download exceeds byte limit")
         return raw
@@ -68,9 +80,29 @@ def candidates(raw):
     return sorted(ids)
 
 
-def acquire(output, count, base_count, pause, mirror, catalog_file=None):
+class RateLimitedOpener:
+    """Share one request-admission limit across the bounded download workers."""
+    def __init__(self, pause, opener=urllib.request.urlopen, clock=time.monotonic, sleeper=time.sleep):
+        self.pause, self.opener, self.clock, self.sleeper = pause, opener, clock, sleeper
+        self.next_request = 0
+        self.lock = threading.Lock()
+
+    def __call__(self, request, timeout):
+        with self.lock:
+            delay = max(0, self.next_request - self.clock())
+            if delay:
+                self.sleeper(delay)
+            try:
+                return self.opener(request, timeout=timeout)
+            finally:
+                # The next admission follows these response headers by >= pause;
+                # at most two bodies may be streaming simultaneously.
+                self.next_request = self.clock() + self.pause
+
+
+def acquire(output, count, base_count, pause, mirror, catalog_file=None, workers=2):
     output = Path(output).resolve()
-    if count <= base_count or base_count <= 0 or pause < 2:
+    if count <= base_count or base_count <= 0 or pause < 2 or workers not in (1, 2):
         raise ValueError("Require count > base-count > 0 and pause >= 2 seconds")
     host = urllib.parse.urlsplit(mirror)
     if host.scheme != "https" or not host.hostname or host.username or host.query or host.fragment:
@@ -87,16 +119,16 @@ def acquire(output, count, base_count, pause, mirror, catalog_file=None):
     configuration = {"schema_version": 1, "count": count, "base_count": base_count,
                      "mirror": mirror.rstrip("/"), "catalog_sha256": sha(raw_catalog)}
     exact(output / "acquisition.json", (json.dumps(configuration, sort_keys=True) + "\n").encode())
-    rows = []
-    # Bound mirror failures rather than scanning the entire catalog for hours.
-    for book_id in candidates(raw_catalog)[:count + max(20, count // 4)]:
+    opener = RateLimitedOpener(pause)
+
+    def retrieve(book_id):
         relative = f"raw/{book_id}.txt"
         source_url = f"{mirror.rstrip('/')}/cache/epub/{book_id}/pg{book_id}.txt"
         path = output / relative
         receipt = output / "receipts" / f"{book_id}.json"
         rejected = output / "rejected" / f"{book_id}.json"
         if rejected.exists():
-            continue
+            return None
         if receipt.exists():
             saved = json.loads(receipt.read_text(encoding="utf-8"))
             if saved["source_url"] != source_url or not path.is_file() or sha(path.read_bytes()) != saved["raw_sha256"]:
@@ -107,25 +139,40 @@ def acquire(output, count, base_count, pause, mirror, catalog_file=None):
             if path.exists():
                 raise ValueError("Source without a completed receipt: " + str(path))
             try:
-                raw = fetch(source_url, MAX_BOOK)
+                raw = fetch(source_url, MAX_BOOK, opener=opener)
                 raw.decode("utf-8")
             except urllib.error.HTTPError as error:
                 if error.code not in (404, 410):
                     raise
                 exact(rejected, (json.dumps({"book_id": book_id, "http_status": error.code, "source_url": source_url}) + "\n").encode())
-                continue
+                return None
             except UnicodeDecodeError:
                 exact(rejected, (json.dumps({"book_id": book_id, "reason": "not-utf8", "source_url": source_url}) + "\n").encode())
-                continue
-            finally:
-                time.sleep(pause)
+                return None
             exact(path, raw)
             exact(receipt, (json.dumps({"book_id": book_id, "source_url": source_url, "raw_sha256": sha(raw)}, sort_keys=True) + "\n").encode())
-        rows.append([book_id, "base" if len(rows) < base_count else "addition", source_url, relative])
-        if len(rows) % 25 == 0:
-            print(f"Verified {len(rows)}/{count} source files", flush=True)
-        if len(rows) == count:
-            break
+        return book_id, source_url, relative
+
+    rows = []
+    ids = iter(candidates(raw_catalog)[:count + max(20, count // 4)])
+    # Consume in ID order, not completion order, so timing cannot change the split.
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        pending = deque()
+        exhausted = False
+        while len(rows) < count:
+            while not exhausted and len(pending) < min(workers, count - len(rows)):
+                try:
+                    pending.append(pool.submit(retrieve, next(ids)))
+                except StopIteration:
+                    exhausted = True
+            if not pending:
+                break
+            item = pending.popleft().result()
+            if item is not None:
+                book_id, source_url, relative = item
+                rows.append([book_id, "base" if len(rows) < base_count else "addition", source_url, relative])
+                if len(rows) % 25 == 0:
+                    print(f"Verified {len(rows)}/{count} source files", flush=True)
     if len(rows) != count:
         raise ValueError(f"Insufficient available UTF-8 sources: {len(rows)}/{count}")
     stream = io.StringIO(newline="")
@@ -146,9 +193,10 @@ def main():
     parser.add_argument("--pause", type=float, default=2)
     parser.add_argument("--mirror", default=DEFAULT_MIRROR)
     parser.add_argument("--catalog", type=Path)
+    parser.add_argument("--workers", type=int, choices=(1, 2), default=2)
     args = parser.parse_args()
     try:
-        print(json.dumps(acquire(args.out, args.count, args.base_count, args.pause, args.mirror, args.catalog), sort_keys=True))
+        print(json.dumps(acquire(args.out, args.count, args.base_count, args.pause, args.mirror, args.catalog, args.workers), sort_keys=True))
     except (ValueError, OSError, urllib.error.URLError, KeyError) as error:
         parser.exit(1, "Acquisition failed (no completed selection published): " + str(error) + "\n")
 
