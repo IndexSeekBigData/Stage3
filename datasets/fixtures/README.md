@@ -14,4 +14,4 @@ Validate from the repository root:
 python tools/reference/verify_bundle.py datasets/fixtures
 ```
 
-No input files are downloaded or rewritten. Verify the fixture outputs against the Java baseline when implementing the oracle tool.
+No input files are downloaded or rewritten. The [Java reference tool](../../reference-tools/README.md) recomputes body hashes and metadata, checks the hand-derived expectations with an independent scorer, and cross-checks every result page against SQLite.

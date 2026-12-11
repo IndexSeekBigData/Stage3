@@ -14,6 +14,7 @@
         <module>indexing-service</module>
         <module>search-service</module>
         <module>control-module</module>
+        <module>reference-tools</module>
     </modules>
 
     <properties>

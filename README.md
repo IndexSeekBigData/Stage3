@@ -41,6 +41,7 @@ Read the [inherited deployment instructions](docs/deployment/configuration-matri
 
 - [Scope and acceptance gates](docs/reference/scope.md)
 - [Recorded foundation validation](docs/reference/validation.md)
+- [Corpus/oracle tooling validation](docs/reference/oracle-validation.md)
 - [Search and generation contracts](docs/architecture/reference-contracts.md)
 - [Corpus and reference artifacts](datasets/README.md)
 - [Requirement-to-evidence matrix](docs/requirements.md)
@@ -53,6 +54,6 @@ python tools/reference/verify_bundle.py datasets/fixtures
 python -m unittest discover -s tools/reference -p 'test_*.py'
 ```
 
-The validator uses Python's standard library. The synthetic bundle is a small integrity/format fixture, not the 1,200-book corpus, the 200-query oracle or benchmark evidence. The full acquisition and Java-based oracle tooling remain to be implemented.
+The validator uses Python's standard library. The synthetic bundle is a small integrity/format fixture, not the 1,200-book corpus, the 200-query oracle or benchmark evidence. The [reference tools](reference-tools/README.md) acquire source files, generate deterministic query sets and cross-check Java oracle results against SQLite. The full 1,200-book run remains pending until its artifacts and actual validation are recorded.
 
 Historical benchmark tools are retained under `benchmarks/`. Their original results were not imported, and their measurements do not establish distributed performance. No cluster measurements or final architecture recommendation are available yet.

@@ -24,7 +24,7 @@ Use sorted JSON keys, compact separators, LF and one final newline when generati
 
 ## Queries and expected results
 
-The full query generator and Java-based oracle are the next reference checkpoint. Freeze 200 queries independently of A/B; include frequency bands, AND, repeated terms, empty matches, author/language filters, ties and later pages. Validate invalid parameters separately from timed valid-query load.
+The [Java reference tools](../reference-tools/README.md) generate queries and independently score them, then cross-check the full results against SQLite. The full-corpus run is the next reference checkpoint. Freeze 200 queries independently of A/B; include frequency bands, AND, repeated terms, empty matches, author/language filters, ties and later pages. Validate invalid parameters separately from timed valid-query load.
 
 Each query has stable `query_id`, query text, optional filters and explicit offset/limit. Each generation's expected output stores generation ID, query-set checksum, full ordered IDs and scores, total and requested page. Top-10 alone cannot validate pagination or complete membership.
 
@@ -32,4 +32,4 @@ See [reference contracts](../docs/architecture/reference-contracts.md) for scori
 
 ## Next checkpoint
 
-Implement resumable acquisition/local import and mirror preparation, then use the pinned Java services to produce and cross-check real generation oracles. Record accepted and rejected books, selected IDs, commands and actual validation results before declaring the reference gate complete. Never download the 1,200 books afresh in a benchmark run.
+Use the acquisition helper and Java preparation tool to freeze the real corpus and its oracles, then serve the verified local mirror. Record accepted and rejected books, selected IDs, commands and actual validation results before declaring the reference gate complete. Never download the 1,200 books afresh in a benchmark run.
