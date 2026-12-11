@@ -1,0 +1,5 @@
+# Reference hashes identify exact stored bytes, including line endings.
+datasets/**/*.json text eol=lf
+datasets/**/*.csv text eol=lf
+datasets/fixtures/raw/*.txt text eol=lf
+docs/reference/*.json text eol=lf

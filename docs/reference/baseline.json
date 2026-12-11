@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "recorded_on": "2026-12-11",
+  "source": {
+    "repository": "https://github.com/IndexSeekBigData/Stage2",
+    "ref_at_import": "feature/benchmarks",
+    "commit": "847e1ac632881a554c57875c3fe13e2906e4e01d"
+  },
+  "import": {
+    "repository": "https://github.com/IndexSeekBigData/Stage3",
+    "commit": "c4f6dec205987e1ed94a182f963c76ecd3f7b187",
+    "tracked_file_count": 145,
+    "excluded": [".git/", ".idea/", "**/target/", "data/", "control/", "benchmarks/results/", "README.md"]
+  },
+  "remote_ref_verification": {
+    "checked_on": "2026-12-11",
+    "stage3_main": "c4f6dec205987e1ed94a182f963c76ecd3f7b187",
+    "stage2_feature_benchmarks": "847e1ac632881a554c57875c3fe13e2906e4e01d",
+    "method": "Read-only GitHub refs API"
+  },
+  "runtime_target": "Java 17",
+  "limitations": [
+    "The imported services implement the single-host baseline, not the distributed designs.",
+    "A branch name is not an immutable reference; use the recorded commit.",
+    "No final corpus, distributed validation or cluster benchmark is certified by this record."
+  ]
+}

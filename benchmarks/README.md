@@ -1,4 +1,4 @@
-# Benchmarks (Stage 2)
+# Inherited single-host benchmarks
 
 Everything needed to measure the services on one machine: JMH microbenchmarks, a load client for the
 Search API, scripts for the integration experiments, CPU/memory monitoring and the plots for the
@@ -158,6 +158,6 @@ Pipeline results retain end-to-end throughput through indexing. Experiment E add
 
 Each repetition uses a fresh child directory inside the given working root. Snapshot destinations must be empty and separate from their source. Scripts report failed runs and return an error if a campaign is incomplete. Use a new OutDir for each campaign and keep full measurement results separate from `-Quick` checks.
 
-The [recorded campaign](results/2026-11-08T222200-full/README.md) contains the measured results. To run the full campaign sequentially, prepare the snapshot and invoke `run-campaign.ps1` with a new output and working directory, as shown in the [project guide](../README.md).
+Historical campaign results were not imported into this repository. These scripts remain single-host reference tools; they do not implement or certify the distributed comparison. To reproduce the inherited campaign, use the commands in this guide with fresh data and output directories.
 
-The additional plots show the JMH per-iteration distribution and CPU/memory over time at the selected Search concurrency. Their CSVs include the source iteration scores or the mean and sample standard deviation across repetitions. The recorded campaign archives raw samples separately as `raw-evidence.zip` so its figures can be regenerated without rerunning the benchmarks.
+The plotting tool can produce JMH iteration distributions and CPU/memory plots from newly recorded local measurements. Keep their source data with the run; no historical figures or raw-evidence archive are included here.
