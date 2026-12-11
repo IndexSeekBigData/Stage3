@@ -141,10 +141,27 @@ final class Oracle {
         List<String> byFrequency = df.keySet().stream().filter(t -> t.length() <= 24)
                 .sorted(Comparator.comparingInt((String t) -> df.get(t)).thenComparing(t -> t)).toList();
         require(!byFrequency.isEmpty(), "Cannot generate queries from an empty vocabulary");
+        int frequentMin = (books.size() + 1) / 2;
+        int middleMin = Math.max(1, (books.size() + 19) / 20);
+        int rareMax = Math.max(1, books.size() / 100);
+        List<String> frequent = byFrequency.stream().filter(t -> df.get(t) >= frequentMin)
+                .sorted(Comparator.comparingInt((String t) -> df.get(t)).reversed().thenComparing(t -> t)).toList();
+        List<String> middle = byFrequency.stream().filter(t -> df.get(t) >= middleMin && df.get(t) < frequentMin)
+                .sorted(Comparator.comparingDouble((String t) -> Math.abs(df.get(t) - books.size() * .1)).thenComparing(t -> t)).toList();
+        List<String> rare = byFrequency.stream().filter(t -> df.get(t) <= rareMax).toList();
+        List<String> fallback = new ArrayList<>();
+        if (frequent.isEmpty()) {
+            fallback.add("frequent");
+            frequent = byFrequency.stream().sorted(Comparator.comparingInt((String t) -> df.get(t)).reversed().thenComparing(t -> t)).toList();
+        }
+        if (middle.isEmpty()) { fallback.add("middle"); middle = byFrequency; }
+        if (rare.isEmpty()) { fallback.add("rare"); rare = byFrequency; }
         JsonArray queries = new JsonArray();
         for (int i = 0; i < count; i++) {
-            int band = i % 3, size = byFrequency.size();
-            String term = byFrequency.get(Math.min(size - 1, band * size / 3 + (i / 10) % Math.max(1, size / 3)));
+            int band = i % 3;
+            List<String> pool = switch (band) { case 0 -> rare; case 1 -> middle; default -> frequent; };
+            int smallCorpusOffset = band == 1 && books.size() < 20 ? pool.size() / 2 : 0;
+            String term = pool.get((i / 10 + smallCorpusOffset) % pool.size());
             int group = i / 10, groups = (count + 9) / 10;
             // Spread document-dependent queries across the whole base corpus,
             // rather than sampling only its first twenty books.
@@ -180,7 +197,10 @@ final class Oracle {
             queries.add(object("query_id", String.format(Locale.ROOT, "q%03d", i + 1), "q", text, "filters", filters,
                     "offset", offset, "limit", limit, "category", category));
         }
-        return object("schema_version", 1, "contract_id", CONTRACT, "queries", queries);
+        return object("schema_version", 1, "contract_id", CONTRACT, "queries", queries,
+                "frequency_bands", object("base_books", books.size(), "frequent_min_df", frequentMin,
+                        "middle_min_df", middleMin, "middle_max_df", frequentMin - 1,
+                        "rare_max_df", rareMax, "fallback_used", fallback));
     }
 
     private static String letters(int number) {

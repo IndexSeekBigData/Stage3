@@ -85,6 +85,29 @@ class ReferenceTest {
         assertFalse(Files.exists(output.resolve("bundle.json")));
     }
 
+    @Test void frequencyBandsMeasureDocumentPresenceRatherThanVocabularyPositions() {
+        var books = new ArrayList<Corpus.Document>();
+        for (int i = 0; i < 100; i++) {
+            Map<String,Integer> frequencies = new TreeMap<>();
+            frequencies.put("amber", 1); frequencies.put("lantern", 1);
+            frequencies.put("rare" + (char) ('a' + i / 26) + (char) ('a' + i % 26), 1);
+            if (i < 10) frequencies.put("middle", 2);
+            books.add(new Corpus.Document(i + 1, "0".repeat(64), "base", "https://example.invalid/", "raw/fixture.txt", "0".repeat(64),
+                    new com.inverseek.indexing.HeaderParser.BookMetadata("Fixture", "Author", "en"), frequencies));
+        }
+        var generated = new Oracle(books, temp.resolve("config.db")).generateQueries(200);
+        assertTrue(generated.getAsJsonObject("frequency_bands").getAsJsonArray("fallback_used").isEmpty());
+        for (var element : generated.getAsJsonArray("queries")) {
+            var query = element.getAsJsonObject(); String category = query.get("category").getAsString();
+            if (!Set.of("rare-band", "middle-band", "frequent-band").contains(category)) continue;
+            String term = query.get("q").getAsString();
+            long presence = books.stream().filter(b -> b.frequencies().containsKey(term)).count();
+            if (category.equals("rare-band")) assertTrue(presence <= 1);
+            if (category.equals("middle-band")) assertTrue(presence >= 5 && presence < 50);
+            if (category.equals("frequent-band")) assertTrue(presence >= 50);
+        }
+    }
+
     private Path createSource() throws Exception {
         Path root = temp.resolve("source"); Files.createDirectories(root.resolve("raw"));
         var selection = new ArrayList<List<String>>(); selection.add(List.of("book_id", "split", "source_url", "raw_path"));

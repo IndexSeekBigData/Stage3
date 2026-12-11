@@ -30,7 +30,11 @@ def freeze(bundle, report_path, output, archive, base_count=1000, updated_count=
     counts = [len(read_json(bundle_path(bundle, g["manifest"]))["books"]) for g in metadata["generations"]]
     if counts != [base_count, updated_count]:
         raise ValueError("Generation book counts differ from the reference")
-    requests = read_json(queries)["queries"]
+    query_data = read_json(queries)
+    requests = query_data["queries"]
+    frequency_bands = query_data.get("frequency_bands")
+    if base_count >= 1000 and frequency_bands and frequency_bands.get("fallback_used"):
+        raise ValueError("Full reference workload has unavailable document-frequency bands")
     unique = len({json.dumps({k: v for k, v in q.items() if k not in {"query_id", "category"}}, sort_keys=True) for q in requests})
     if unique != query_count:
         raise ValueError("Reference requests must be distinct before freezing")
@@ -77,6 +81,7 @@ def freeze(bundle, report_path, output, archive, base_count=1000, updated_count=
               "validation": "java-preparation-report-plus-reference-and-archive-integrity",
               "base_books": base_count, "updated_books": updated_count, "query_cases": query_count,
               "distinct_requests": unique, "document_revisions": status["document_revisions"],
+              "frequency_bands": frequency_bands,
               "corpus_manifest_sha256": report["corpus_manifest_sha256"], "query_set_sha256": report["query_set_sha256"],
               "generations": metadata["generations"], "files": artifacts,
               "portable_archive": {"filename": archive.name, "sha256": archive_hash, "bytes": archive.stat().st_size,
