@@ -28,3 +28,7 @@ Repository naming differs from the assignment's `/stage_3` convention: the curre
 ## Worker bootstrap evidence
 
 The common [worker](../worker/README.md) and [laboratory tooling](deployment/worker-laboratory.md) now provide configuration-based role assignment, process identity and local lifecycle checks. [Validation](deployment/worker-validation.md) records actual single-host results. R03 has local packaged-artifact evidence; its physical-host matrix, R02 active instances per architecture, and all distributed coordination/availability claims remain pending.
+
+## Common document protocol evidence
+
+The [document/task layer](architecture/document-coordination.md) now implements session/index-fenced claims and commits, two-copy HTTP verification, immutable revision segments, retries/resume, repair metadata and consistent exports. [Validation](deployment/coordination-validation.md) records real Consul/HTTP software checks. R04/R05 have local protocol evidence; distinct physical hosts, fault campaigns and generation publication/availability remain pending. Control is retained until its complete migration is validated.

@@ -17,7 +17,7 @@ The existing deployment uses local files, a single SQLite index writer and Contr
 
 ## Interchangeable worker
 
-The [common worker](worker/README.md) packages all three role capabilities in one Java 17 executable. Roles are selected by node configuration and restart, with per-host/worker/boot identities, JSON request traces, a directory lock and process launch/deployment scripts. See the [laboratory guide](docs/deployment/worker-laboratory.md). This bootstrap still uses local files/SQLite; distributed storage, ownership, discovery and generation readiness remain pending.
+The [common worker](worker/README.md) packages all three role capabilities in one Java 17 executable. Roles are selected by node configuration and restart, with per-host/worker/boot identities, JSON request traces, a directory lock and process launch/deployment scripts. See the [laboratory guide](docs/deployment/worker-laboratory.md). The default mode retains local files/SQLite. An opt-in [common coordination layer](deploy/common/README.md) now produces RF=2-verified documents and immutable revision segments with Consul-owned tasks, retries and repair. Software validation uses real Consul/HTTP on one physical development host; physical placement, generation backends, discovery and readiness remain pending.
 
 ## Planned comparison
 

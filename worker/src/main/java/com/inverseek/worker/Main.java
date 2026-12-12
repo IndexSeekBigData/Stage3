@@ -11,6 +11,7 @@ public final class Main {
             throw new IllegalArgumentException("Usage: java -jar inverseek-worker.jar --config|--check-config node.properties");
         NodeConfig config = NodeConfig.load(Path.of(args[1]));
         if (args[0].equals("--check-config")) {
+            if(config.clusterConfigFile()!=null) com.inverseek.cluster.ClusterConfig.load(config.clusterConfigFile());
             System.out.println(new GsonBuilder().setPrettyPrinting().create().toJson(config.properties())); return;
         }
         WorkerRuntime worker = new WorkerRuntime(config);

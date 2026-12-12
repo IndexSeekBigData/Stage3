@@ -16,6 +16,9 @@ public final class WorkerRuntime implements AutoCloseable {
     private final Deque<AutoCloseable> resources = new ArrayDeque<>();
     private final Map<String,Integer> boundPorts = new java.util.concurrent.ConcurrentHashMap<>();
     private volatile boolean started, closed;
+    private com.inverseek.cluster.ClusterNode cluster;
+    private FileChannel directoryChannel;
+    private FileLock directoryLock;
 
     public WorkerRuntime(NodeConfig config) { this(config, WorkerTrace.jsonLines()); }
     WorkerRuntime(NodeConfig config, Consumer<Map<String,Object>> sink) {
@@ -26,16 +29,19 @@ public final class WorkerRuntime implements AutoCloseable {
         if (closed || started) throw new IllegalStateException("Resources must be registered before startup");
         resources.push(resource); return resource;
     }
-    public WorkerRuntime start() throws Exception { return start(RoleFactory.localBaseline()); }
+    public WorkerRuntime start() throws Exception { return start(null); }
     synchronized WorkerRuntime start(RoleFactory factory) throws Exception {
         if (started || closed) throw new IllegalStateException("Worker cannot be restarted in place");
         try {
             Files.createDirectories(config.dataDirectory());
-            FileChannel channel = FileChannel.open(config.dataDirectory().resolve(".worker.lock"), StandardOpenOption.CREATE, StandardOpenOption.WRITE);
-            resources.push(channel);
-            FileLock lock = channel.tryLock();
-            if (lock == null) throw new IllegalStateException("Another worker owns this data directory");
-            resources.push(lock);
+            directoryChannel = FileChannel.open(config.dataDirectory().resolve(".worker.lock"), StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+            directoryLock = directoryChannel.tryLock();
+            if (directoryLock == null) throw new IllegalStateException("Another worker owns this data directory");
+            if(config.clusterConfigFile()!=null) {
+                var clusterConfig=com.inverseek.cluster.ClusterConfig.load(config.clusterConfigFile());
+                cluster=own(new com.inverseek.cluster.ClusterNode(clusterConfig,config,identity,trace::emit));
+            }
+            if(factory==null) factory=cluster==null ? RoleFactory.localBaseline() : (role,node) -> cluster.roleApp(role);
             for (Role role : Role.values()) if (config.roles().contains(role)) {
                 Javalin app = factory.create(role, config); servers.add(app);
                 trace.attach(app, role.label(), config.threads().get(role));
@@ -47,11 +53,13 @@ public final class WorkerRuntime implements AutoCloseable {
                 c.jetty.threadPool = new org.eclipse.jetty.util.thread.QueuedThreadPool(config.adminThreads());
             });
             servers.add(admin); trace.attach(admin, "admin", config.adminThreads());
+            if(cluster!=null) cluster.register(admin);
             var gson = new GsonBuilder().serializeNulls().create();
             admin.get("/internal/health", ctx -> ctx.contentType("application/json").result(gson.toJson(description())));
             admin.get("/internal/ready", ctx -> ctx.status(503).contentType("application/json").result(gson.toJson(Map.of("ready", false,
                     "reason", "Distributed generation backend is not configured", "worker_id", config.workerId()))));
             admin.start(config.bindHost(), config.adminPort()); boundPorts.put("admin", admin.port());
+            if(cluster!=null) cluster.start();
             started = true;
             Path pending = config.dataDirectory().resolve("runtime.json.tmp");
             Files.writeString(pending, new GsonBuilder().setPrettyPrinting().serializeNulls().create().toJson(description()));
@@ -64,6 +72,7 @@ public final class WorkerRuntime implements AutoCloseable {
         Map<String,Object> result = new LinkedHashMap<>(trace.base("worker_status"));
         result.put("status", started && !closed ? "UP" : "STARTING");
         result.put("storage_mode", "local-baseline"); result.put("global_coordination", false);
+        if(cluster!=null) result.putAll(cluster.status());
         result.put("distributed_ready", false); result.put("started_at", identity.startedAt());
         result.put("available_roles", Arrays.stream(Role.values()).map(Role::label).toList());
         result.put("java_version", System.getProperty("java.version")); result.put("ports", new LinkedHashMap<>(boundPorts));
@@ -78,6 +87,9 @@ public final class WorkerRuntime implements AutoCloseable {
         List<String> failures = new ArrayList<>();
         for (int i = servers.size() - 1; i >= 0; i--) try { servers.get(i).stop(); } catch (Exception e) { failures.add(e.toString()); }
         while (!resources.isEmpty()) try { resources.pop().close(); } catch (Exception e) { failures.add(e.toString()); }
+        // Keep local storage excluded until every shared/background client has stopped.
+        if(directoryLock!=null) try { directoryLock.close(); } catch(Exception e) { failures.add(e.toString()); }
+        if(directoryChannel!=null) try { directoryChannel.close(); } catch(Exception e) { failures.add(e.toString()); }
         trace.emit("worker_stopped", Map.of("cleanup_errors", failures));
     }
 }

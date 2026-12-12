@@ -2,7 +2,7 @@
 
 One Java 17 executable contains the Ingestion, Indexing and Search capabilities. Configuration selects one or several roles. Change the configuration and restart to reassign roles; source edits and recompilation are unnecessary. Control is retained as a separate legacy application.
 
-This bootstrap uses the inherited **local files and SQLite**. It does not implement remote document replication, global claims, Consul discovery, immutable generation publication or Hazelcast yet. See the [laboratory guide](../docs/deployment/worker-laboratory.md) for deployment commands and acceptance evidence.
+Without `cluster.config`, the worker uses the inherited **local files and SQLite**. Opting into the [common document protocol](../docs/architecture/document-coordination.md) adds verified HTTP replicas, Consul-owned tasks, retries and immutable revision segments. Generation publication, discovery and the two search backends remain pending. See the [laboratory guide](../docs/deployment/worker-laboratory.md) and [common deployment](../deploy/common/README.md).
 
 ```powershell
 mvn -B -ntp -pl worker -am verify -Pworker-smoke
@@ -11,6 +11,10 @@ java -Xms128m -Xmx512m -jar worker/target/inverseek-worker.jar --config deploy/n
 ```
 
 The build produces `worker/target/inverseek-worker.jar`. Its role classes come from the existing service modules; their bundled libraries and `application.properties` resources are excluded when shading. Every role receives an explicit configuration, avoiding collisions between the inherited service property files.
+
+## Coordinated mode
+
+Set `cluster.config` to a separate cluster properties file, relative to the node file. This mode consumes shared document/index tasks and stores immutable objects under the worker data directory. Search fails with 503 until a generation backend exists; it never silently reads a mutable legacy index. `--check-config` validates both files, and portable deployment includes the referenced cluster file. Control remains a separate retained baseline application.
 
 ## Configuration and identity
 
@@ -30,6 +34,8 @@ The optional `RoleFactory` boundary separates role startup from lifecycle owners
 Worker lifecycle/request events are JSON Lines on stdout; inherited library/service diagnostics go to stderr. Request events carry `host_id`, actual machine, worker/boot/role IDs, `request_id`, `task_id`, `attempt`, `index_generation`, HTTP status and elapsed time. Client correlation IDs are bounded and validated. Task IDs are correlation only, not ownership proofs. Attempt and generation stay null until authoritative coordination/publication supplies them. The internal generation context attribute is reserved for that integration. Response headers identify the effective worker and role instance. Request bodies, query values and authorization headers are not logged.
 
 Startup failure stops previously started listeners and releases owned resources. Ctrl+C/JVM shutdown closes listeners before shared resources. OS process termination can be abrupt, especially on Windows; it is not a drain or a completed distributed task handoff.
+
+Coordinated background task events add authoritative attempt/session/token fields; their `output_sha256` remains separate from the executing JAR digest. Generation fields remain null until publication is implemented.
 
 ## Tests and limits
 

@@ -53,7 +53,13 @@ class WorkerTest {
     @Test void failedRoleStartupReleasesPortsResourcesAndDataLock() throws Exception {
         List<Javalin> apps = new ArrayList<>(); boolean[] cleaned = {false};
         WorkerRuntime runtime = new WorkerRuntime(config("ingestion,indexing"), e -> {});
-        runtime.own(() -> cleaned[0] = true);
+        runtime.own(() -> {
+            try(var channel=java.nio.channels.FileChannel.open(config("search").dataDirectory().resolve(".worker.lock"),StandardOpenOption.WRITE)) {
+                assertThrows(java.nio.channels.OverlappingFileLockException.class,channel::tryLock,
+                        "Data lock must outlive shared/background resource cleanup");
+            }
+            cleaned[0] = true;
+        });
         assertThrows(Exception.class, () -> runtime.start((role,c) -> {
             if (role == Role.INDEXING) throw new IllegalStateException("injected failure");
             Javalin app = Javalin.create(); apps.add(app); return app;

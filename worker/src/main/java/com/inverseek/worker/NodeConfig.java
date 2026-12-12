@@ -8,10 +8,10 @@ import java.util.*;
 /** Host/worker configuration. Relative storage paths are relative to the file. */
 public record NodeConfig(String hostId, String workerId, String bindHost, String advertiseHost,
                          Set<Role> roles, Path dataDirectory, URI sourceBaseUrl, int adminPort,
-                         Map<Role,Integer> ports, Map<Role,Integer> threads, int adminThreads) {
+                         Map<Role,Integer> ports, Map<Role,Integer> threads, int adminThreads, Path clusterConfigFile) {
     private static final Set<String> KEYS = Set.of("config.version", "host.id", "worker.id", "bind.host", "advertise.host", "roles",
             "paths.data", "source.base-url", "ports.admin", "ports.ingestion", "ports.indexing", "ports.search",
-            "threads.admin", "threads.ingestion", "threads.indexing", "threads.search");
+            "threads.admin", "threads.ingestion", "threads.indexing", "threads.search", "cluster.config");
 
     public NodeConfig {
         require(hostId != null && hostId.matches("[A-Za-z0-9][A-Za-z0-9._-]{0,63}"), "Invalid host.id");
@@ -64,10 +64,12 @@ public record NodeConfig(String hostId, String workerId, String bindHost, String
         String workerId = value(properties, "worker.id", "");
         Path data = Path.of(value(properties, "paths.data", "data/" + workerId));
         if (!data.isAbsolute()) data = base.resolve(data);
+        String clusterFile = value(properties,"cluster.config","");
+        Path cluster = clusterFile.isEmpty() ? null : base.resolve(clusterFile).toAbsolutePath().normalize();
         String source = value(properties, "source.base-url", "http://127.0.0.1:8090").replaceAll("/+$", "");
         return new NodeConfig(value(properties, "host.id", ""), workerId, value(properties, "bind.host", "127.0.0.1"),
                 value(properties, "advertise.host", "127.0.0.1"), roles, data, URI.create(source),
-                number(properties, "ports.admin", 7100), ports, threads, number(properties, "threads.admin", 16));
+                number(properties, "ports.admin", 7100), ports, threads, number(properties, "threads.admin", 16), cluster);
     }
 
     private static String value(Properties p, String key, String fallback) { return p.getProperty(key, fallback).strip(); }
@@ -88,6 +90,7 @@ public record NodeConfig(String hostId, String workerId, String bindHost, String
         result.put("roles", roles.stream().map(Role::label).sorted().reduce((a,b) -> a + "," + b).orElseThrow());
         result.put("paths.data", dataDirectory.toString().replace('\\', '/')); result.put("source.base-url", sourceBaseUrl.toString());
         result.put("ports.admin", Integer.toString(adminPort)); result.put("threads.admin", Integer.toString(adminThreads));
+        if(clusterConfigFile!=null) result.put("cluster.config",clusterConfigFile.toString().replace('\\','/'));
         for (Role role : Role.values()) {
             result.put("ports." + role.label(), ports.get(role).toString());
             result.put("threads." + role.label(), threads.get(role).toString());
