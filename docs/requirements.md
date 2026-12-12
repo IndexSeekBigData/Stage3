@@ -24,3 +24,7 @@ The assignment is authoritative. R01-R14 trace its requirements; E01-E02 are int
 Assignment sections 2-3 cover services, workers, coordination and routing; section 4 covers paired measurements and scaling; section 5 covers faults and integrity; sections 6-7 cover delivery and defense.
 
 Repository naming differs from the assignment's `/stage_3` convention: the current remote is `IndexSeekBigData/Stage3`. Confirm/resolve that naming with the group before delivery; no remote rename has been performed. This does not change local development semantics.
+
+## Worker bootstrap evidence
+
+The common [worker](../worker/README.md) and [laboratory tooling](deployment/worker-laboratory.md) now provide configuration-based role assignment, process identity and local lifecycle checks. [Validation](deployment/worker-validation.md) records actual single-host results. R03 has local packaged-artifact evidence; its physical-host matrix, R02 active instances per architecture, and all distributed coordination/availability claims remain pending.

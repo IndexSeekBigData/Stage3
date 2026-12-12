@@ -15,6 +15,10 @@ The existing deployment uses local files, a single SQLite index writer and Contr
 | [Search](search-service/README.md) | AND queries, relevance ranking, metadata filters and pagination. |
 | [Control](control-module/README.md) | Coordinate the inherited local pipeline. Retained until its replacement covers its functions. |
 
+## Interchangeable worker
+
+The [common worker](worker/README.md) packages all three role capabilities in one Java 17 executable. Roles are selected by node configuration and restart, with per-host/worker/boot identities, JSON request traces, a directory lock and process launch/deployment scripts. See the [laboratory guide](docs/deployment/worker-laboratory.md). This bootstrap still uses local files/SQLite; distributed storage, ownership, discovery and generation readiness remain pending.
+
 ## Planned comparison
 
 - **Local snapshots:** Search instances read complete immutable SQLite generations distributed automatically.

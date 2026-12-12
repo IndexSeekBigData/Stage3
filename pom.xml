@@ -15,6 +15,7 @@
         <module>search-service</module>
         <module>control-module</module>
         <module>reference-tools</module>
+        <module>worker</module>
     </modules>
 
     <properties>
