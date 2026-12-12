@@ -1,0 +1,99 @@
+{
+  "base_books": 1000,
+  "corpus_manifest_sha256": "d9a57d2150a27fe76ff5ed3a03c721bc6e73c12adede725e98f25447e663cd4e",
+  "distinct_requests": 200,
+  "document_revisions": 1200,
+  "files": [
+    {
+      "bytes": 614,
+      "encoding": "identity",
+      "path": "bundle.json",
+      "sha256": "de604d456ca75fc3b9a709a35620c522cade01f5f85d21743cdbced62f6330e2",
+      "stored_path": "bundle.json",
+      "stored_sha256": "de604d456ca75fc3b9a709a35620c522cade01f5f85d21743cdbced62f6330e2"
+    },
+    {
+      "bytes": 385640,
+      "encoding": "identity",
+      "path": "corpus-manifest.csv",
+      "sha256": "d9a57d2150a27fe76ff5ed3a03c721bc6e73c12adede725e98f25447e663cd4e",
+      "stored_path": "corpus-manifest.csv",
+      "stored_sha256": "d9a57d2150a27fe76ff5ed3a03c721bc6e73c12adede725e98f25447e663cd4e"
+    },
+    {
+      "bytes": 7205620,
+      "encoding": "gzip",
+      "path": "expected-base.json",
+      "sha256": "ae5a951452b4d0faa2d95c681fa921bef3ed3eda1d1bd671170e02c3139391b4",
+      "stored_path": "expected-base.json.gz",
+      "stored_sha256": "83e3476081b6371b225095512bb98fdbb3894d2bd431c7ee45eeb7d69e99f3b1"
+    },
+    {
+      "bytes": 8517966,
+      "encoding": "gzip",
+      "path": "expected-updated.json",
+      "sha256": "ffc1c32e8fa2aaa847458d129f043495b4cf2be6e3851b2ae8f425938d7c1cfe",
+      "stored_path": "expected-updated.json.gz",
+      "stored_sha256": "1aa097c59333eec29def0141ae46c191ac4f83c939f4977df92609058d59c742"
+    },
+    {
+      "bytes": 175119,
+      "encoding": "identity",
+      "path": "generation-base.json",
+      "sha256": "6ff46d3a42ef08b883a6a757f0c1e8df5ca52f5ceb7cac9f599004527363158f",
+      "stored_path": "generation-base.json",
+      "stored_sha256": "6ff46d3a42ef08b883a6a757f0c1e8df5ca52f5ceb7cac9f599004527363158f"
+    },
+    {
+      "bytes": 210319,
+      "encoding": "identity",
+      "path": "generation-updated.json",
+      "sha256": "c368208868e84f50ecac71e5e6312228b0c40848ff411f16f5a5f0d262906819",
+      "stored_path": "generation-updated.json",
+      "stored_sha256": "c368208868e84f50ecac71e5e6312228b0c40848ff411f16f5a5f0d262906819"
+    },
+    {
+      "bytes": 20412,
+      "encoding": "identity",
+      "path": "queries.json",
+      "sha256": "48cce4378bb33947bf3c43c665fb2a3243b376b7331da36085f90b08c80c29f3",
+      "stored_path": "queries.json",
+      "stored_sha256": "48cce4378bb33947bf3c43c665fb2a3243b376b7331da36085f90b08c80c29f3"
+    }
+  ],
+  "frequency_bands": {
+    "base_books": 1000,
+    "fallback_used": [],
+    "frequent_min_df": 500,
+    "middle_max_df": 499,
+    "middle_min_df": 50,
+    "rare_max_df": 10
+  },
+  "generations": [
+    {
+      "expected": "expected-base.json",
+      "generation_id": "6ff46d3a42ef08b883a6a757f0c1e8df5ca52f5ceb7cac9f599004527363158f",
+      "manifest": "generation-base.json",
+      "parent_generation_id": null
+    },
+    {
+      "expected": "expected-updated.json",
+      "generation_id": "c368208868e84f50ecac71e5e6312228b0c40848ff411f16f5a5f0d262906819",
+      "manifest": "generation-updated.json",
+      "parent_generation_id": "6ff46d3a42ef08b883a6a757f0c1e8df5ca52f5ceb7cac9f599004527363158f"
+    }
+  ],
+  "portable_archive": {
+    "bytes": 215570652,
+    "filename": "inverseek-reference-full.zip",
+    "sha256": "940d1a7494c462d37348bf878f1da65963fbf16e7ab3a2a10bffd6b9576b0574",
+    "tracked_in_git": false
+  },
+  "query_cases": 200,
+  "query_set_sha256": "48cce4378bb33947bf3c43c665fb2a3243b376b7331da36085f90b08c80c29f3",
+  "recorded_at_utc": "2026-12-12T17:31:24.145026+00:00",
+  "schema_version": 1,
+  "scope": "Reference inputs and oracle only; no distributed deployment or benchmark certified.",
+  "updated_books": 1200,
+  "validation": "java-preparation-report-plus-reference-and-archive-integrity"
+}

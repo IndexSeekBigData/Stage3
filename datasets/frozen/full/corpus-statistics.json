@@ -1,0 +1,27 @@
+{
+  "base": {
+    "books": 1000,
+    "distinct_terms": 365290,
+    "indexed_word_occurrences": 60726207,
+    "postings": 6444432
+  },
+  "query_categories": {
+    "and-2": 20,
+    "and-3": 20,
+    "author-filter": 20,
+    "empty-membership": 20,
+    "frequent-band": 20,
+    "language-filter": 20,
+    "middle-band": 20,
+    "pagination": 20,
+    "rare-band": 20,
+    "repeated-term": 20
+  },
+  "scope": "Corpus properties; these counts are not performance measurements.",
+  "updated": {
+    "books": 1200,
+    "distinct_terms": 400948,
+    "indexed_word_occurrences": 71214669,
+    "postings": 7647541
+  }
+}

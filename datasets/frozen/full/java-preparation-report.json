@@ -1,0 +1,9 @@
+{
+  "added_books": 200,
+  "base_books": 1000,
+  "corpus_manifest_sha256": "d9a57d2150a27fe76ff5ed3a03c721bc6e73c12adede725e98f25447e663cd4e",
+  "queries": 200,
+  "query_set_sha256": "48cce4378bb33947bf3c43c665fb2a3243b376b7331da36085f90b08c80c29f3",
+  "status": "passed",
+  "validation": "generated-and-cross-checked-with-sql"
+}

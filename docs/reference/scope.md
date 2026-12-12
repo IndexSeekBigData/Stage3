@@ -37,3 +37,11 @@ The new root README describes current behavior and planned behavior separately. 
 **G1:** reference semantics and manifests fixed. **G2:** both distributed designs and routing pass the same correctness cases. **G3:** benchmark/fault configurations and restoration pass the pilot. **G4:** final claims map to measured evidence.
 
 Commit at coherent checkpoints. Commit titles describe the feature without internal block/step numbers. The repository owner performs commits and pushes.
+
+## Intermediate publication states
+
+The frozen base and final updated generations are reference anchors, not the only states a live publisher may produce. Publication batches must emit their exact immutable logical manifest, including the selected revision for every book. A result from a partial update must never be compared to the final 1,200-book oracle as if the states were equal.
+
+During backend/publication implementation, add the snapshot-oracle adapter for each evaluated intermediate manifest before closing distributed validation. The reference engine already selects arbitrary known revisions from a generation manifest and scores that selected set; the complete input archive retains every required raw revision. Keep the same frozen corpus manifest and query set when deriving another state's expectations. Do not shorten or regenerate the input manifest just to obtain a partial-state oracle, because that would change its identity. SQL cross-checking is an offline validation step, not work to add to timed search requests.
+
+This is a dependency of generation publication and distributed validation, to be resolved before benchmarking and freshness/fault campaigns. The full-corpus reference acceptance does not claim that a live intermediate-publication harness is implemented.

@@ -2,7 +2,9 @@ import gzip
 import json
 from pathlib import Path
 import tempfile
+import shutil
 import unittest
+from unittest.mock import patch
 import zipfile
 
 from freeze import freeze
@@ -47,6 +49,20 @@ class FrozenArtifactTest(unittest.TestCase):
         self.run_freeze()
         with self.assertRaises(ValueError):
             self.run_freeze()
+
+    def test_source_modified_after_validation_cannot_enter_the_archive(self):
+        from verify_bundle import verify
+        copied = self.root / "input"
+        shutil.copytree(FIXTURES, copied)
+        self.report_path.write_text(json.dumps(self.report), encoding="utf-8")
+        def verify_then_change(path):
+            result = verify(path)
+            (copied / "raw/9000001-base.txt").write_bytes(b"changed after verification")
+            return result
+        with patch("freeze.verify", side_effect=verify_then_change), self.assertRaisesRegex(ValueError, "changed during export"):
+            freeze(copied, self.report_path, self.root / "frozen", self.root / "reference.zip", 3, 3, 12)
+        self.assertFalse((self.root / "reference.zip").exists())
+        self.assertFalse((self.root / "frozen/reference.json").exists())
 
 
 if __name__ == "__main__":

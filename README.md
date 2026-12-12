@@ -54,6 +54,6 @@ python tools/reference/verify_bundle.py datasets/fixtures
 python -m unittest discover -s tools/reference -p 'test_*.py'
 ```
 
-The validator uses Python's standard library. The synthetic bundle is a small integrity/format fixture, not the 1,200-book corpus, the 200-query oracle or benchmark evidence. The [reference tools](reference-tools/README.md) acquire source files, generate deterministic query sets and cross-check Java oracle results against SQLite. The full 1,200-book run remains pending until its artifacts and actual validation are recorded.
+The validator uses Python's standard library. The synthetic bundle is a small integrity/format fixture, not the 1,200-book corpus, the 200-query oracle or benchmark evidence. The [reference tools](reference-tools/README.md) acquire source files, generate deterministic query sets and cross-check Java oracle results against SQLite. The [full reference](datasets/frozen/full/README.md) now records the validated 1,000+200 corpus, 200-query oracle and portable archive identity. Distributed implementation and laboratory evaluation remain pending.
 
 Historical benchmark tools are retained under `benchmarks/`. Their original results were not imported, and their measurements do not establish distributed performance. No cluster measurements or final architecture recommendation are available yet.

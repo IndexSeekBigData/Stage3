@@ -1,6 +1,6 @@
 # Corpus and logical reference artifacts
 
-The production corpus is **not acquired/frozen yet**. The target is 1,000 English base books and 200 new books. `fixtures/` is a synthetic format/integrity bundle only. It is excluded from production book counts and performance claims.
+The [full reference](frozen/full/README.md) contains the validated selection of 1,000 English base books and 200 additions, with 200 distinct queries and full expected results for both generations. `fixtures/` is a synthetic format/integrity bundle only. It is excluded from production book counts and performance claims.
 
 ## Corpus manifest v1
 
@@ -24,12 +24,12 @@ Use sorted JSON keys, compact separators, LF and one final newline when generati
 
 ## Queries and expected results
 
-The [Java reference tools](../reference-tools/README.md) generate queries and independently score them, then cross-check the full results against SQLite. The full-corpus run is the next reference checkpoint. Freeze 200 queries independently of A/B; include frequency bands, AND, repeated terms, empty matches, author/language filters, ties and later pages. Validate invalid parameters separately from timed valid-query load.
+The [Java reference tools](../reference-tools/README.md) generate queries and independently score them, then cross-check the full results against SQLite. The full-corpus run is recorded under frozen/full/. Freeze 200 queries independently of A/B; include frequency bands, AND, repeated terms, empty matches, author/language filters, ties and later pages. Validate invalid parameters separately from timed valid-query load.
 
 Each query has stable `query_id`, query text, optional filters and explicit offset/limit. Each generation's expected output stores generation ID, query-set checksum, full ordered IDs and scores, total and requested page. Top-10 alone cannot validate pagination or complete membership.
 
 See [reference contracts](../docs/architecture/reference-contracts.md) for scoring, canonical identities, readiness and numerical tolerance. The small fixture expectations are hand-derived smoke cases, not certification of a production oracle. The bundle verifier checks hashes, relationships and expected-output structure; it does not replace Java tokenization/ranking validation.
 
-## Next checkpoint
+## Reference preservation
 
-Use the acquisition helper and Java preparation tool to freeze the real corpus and its oracles, then serve the verified local mirror. Record accepted and rejected books, selected IDs, commands and actual validation results before declaring the reference gate complete. Never download the 1,200 books afresh in a benchmark run.
+Retain the verified portable archive and use the accepted manifests/oracle evidence under frozen/full/ when preparing the local mirror. A new input reference requires another complete validation. Record accepted and rejected books, selected IDs, commands and actual validation results before declaring the reference gate complete. Never download the 1,200 books afresh in a benchmark run.

@@ -1,0 +1,13 @@
+{
+  "generation_id": "c368208868e84f50ecac71e5e6312228b0c40848ff411f16f5a5f0d262906819",
+  "legacy_http_sources_checked": 3,
+  "recorded_at_utc": "2026-12-12T17:31:54.173909+00:00",
+  "reference_books": 1200,
+  "scope": "Local mirror and legacy ingestion HTTP source; not a physical-cluster test.",
+  "sentinel_book_ids": [
+    1,
+    1088,
+    1328
+  ],
+  "status": "passed"
+}

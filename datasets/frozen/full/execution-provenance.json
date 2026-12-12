@@ -1,0 +1,35 @@
+{
+  "acquisition": {
+    "base_count": 1000,
+    "catalog_sha256": "8c06ec1c46751dc184b640b8a8ed5842c873ae3b621d575f8e76837f12f33eb6",
+    "count": 1200,
+    "mirror": "https://gutenberg.pglaf.org",
+    "schema_version": 1
+  },
+  "acquisition_transport": {
+    "encoding": "gzip when offered",
+    "global_pause_seconds": 2,
+    "workers": 2
+  },
+  "code_state": "Corpus execution and freezing performed before the owner creates the evidence commit.",
+  "derived_evidence_sha256": {
+    "corpus-statistics.json": "c8b0bd6501b29f9926d9a1306731cbf3784f69099d0681f9dce36badca3900fe",
+    "query-frequency-evidence.csv": "ec5074c0b18d6025e284e4f4cc9898f4bf015b13fcd29ae5a66595181eb8167a"
+  },
+  "jar_sha256": "5ed72d7443d34c7ab6b5cbf24aa4d6d38f09b3d97fa395c92bac3abbeb8d8df3",
+  "java_runtime": "Eclipse Temurin 17.0.21",
+  "oracle_max_heap": "1536 MiB",
+  "platform": "Windows-11-10.0.22631-SP0",
+  "python_runtime": "3.12.16 (main, Oct 26 2026, 14:10:56) [MSC v.1944 64 bit (AMD64)]",
+  "schema_version": 1,
+  "separate_from_benchmark_resources": true,
+  "source_file_sha256": {
+    "reference-tools/src/main/java/com/inverseek/reference/Corpus.java": "3f3699041fa78cde168311933616f599a124c970510fe54c761569675f1f32b9",
+    "reference-tools/src/main/java/com/inverseek/reference/Main.java": "fbfb7b773adfeb55c4d9677cdba16d9ad3f34adb8176f69563eef4524bd9fa84",
+    "reference-tools/src/main/java/com/inverseek/reference/Oracle.java": "c557ff3222d74c2b4acbba9f877d2b03394ab5f6d6379c4d2b3f716cf4479545",
+    "tools/reference/acquire.py": "a23106a892bfa6b07c6a2f54181e31e454e55755d0649d04121ac284ac9db435",
+    "tools/reference/freeze.py": "10cf91e53c2e87c9de55207826987641a8da882d1593b263a90f3b54cfcb5270"
+  },
+  "source_selection_sha256": "37b440e4af6911b6f85fb9eea107116521b11250174c3a72025873544b2ebed4",
+  "tested_worktree_parent": "3b17fd7108d69fe66a83366146696cc3b03f971a"
+}

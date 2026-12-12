@@ -58,7 +58,10 @@ def freeze(bundle, report_path, output, archive, base_count=1000, updated_count=
     # Include exactly the reference artifacts and their raw inputs, never work DBs.
     import csv
     with corpus.open(encoding="utf-8", newline="") as stream:
-        raw_paths = {row["raw_path"] for row in csv.DictReader(stream)}
+        raw_inputs = {row["raw_path"]: row["raw_sha256"] for row in csv.DictReader(stream)}
+    raw_paths = set(raw_inputs)
+    expected_hashes = {artifact["path"]: artifact["sha256"] for artifact in artifacts}
+    expected_hashes.update(raw_inputs)
     archive.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=archive.parent, suffix=".zip.part", delete=False) as stream:
         temporary = Path(stream.name)
@@ -67,11 +70,14 @@ def freeze(bundle, report_path, output, archive, base_count=1000, updated_count=
             for relative in sorted(files | raw_paths):
                 info = zipfile.ZipInfo(relative, date_time=(1980, 1, 1, 0, 0, 0))
                 info.compress_type = zipfile.ZIP_DEFLATED
-                packed.writestr(info, bundle_path(bundle, relative).read_bytes())
+                original = bundle_path(bundle, relative).read_bytes()
+                if sha256(original) != expected_hashes[relative]:
+                    raise ValueError("Reference changed during export: " + relative)
+                packed.writestr(info, original)
         # Verify the archive's decoded bytes against the original frozen bundle.
         with zipfile.ZipFile(temporary) as packed:
             for relative in sorted(files | raw_paths):
-                if sha256(packed.read(relative)) != sha256(bundle_path(bundle, relative).read_bytes()):
+                if sha256(packed.read(relative)) != expected_hashes[relative]:
                     raise ValueError("Archive verification failed: " + relative)
         temporary.replace(archive)
     finally:
